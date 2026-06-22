@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>注册 - 灵山AI数字人智慧导游</title>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Helvetica Neue', sans-serif;
+            background: url("/static/灵山.jpg") center center / cover no-repeat fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap:5vw;
+            padding: 0 4%;
+            position: relative;
+        }
+
+        /* 全局深色遮罩 */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.32);
+            z-index: 0;
+        }
+
+        /* 左侧品牌文案区域 */
+        .left-desc {
+            position: relative;
+            z-index: 1;
+            color: #ffffff;
+            max-width: 520px;
+        }
+        .left-desc h2 {
+            font-size: 64px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom:12px;
+            text-indent:0;
+        }
+        /* logo+文字同行、垂直居中 */
+        .desc-wrap{
+            display:flex;
+            align-items:center;
+            gap:14px;
+        }
+        .desc-logo{
+            width:64px;
+            height:64px;
+        }
+        .desc-logo img{
+            width:100%;
+            height:100%;
+            object-fit:cover;
+            border-radius:50%;
+        }
+        .left-desc p {
+            font-size: 28px;
+            opacity:0.9;
+            letter-spacing:1px;
+        }
+
+        /* 右侧注册卡片：右移 + 提升透明度 */
+        .register-container {
+            position: relative;
+            z-index: 1;
+            width: 520px;
+            margin-right: 200px;
+            background: rgba(255, 255, 255, 0.72); /* 提高透明，透出背景 */
+            border-radius:16px;
+            box-shadow: 0 8px 42px rgba(0, 0, 0, 0.12);
+            padding: 48px 42px;
+            backdrop-filter: blur(8px);
+        }
+
+        .register-header {
+            margin-bottom: 38px;
+        }
+        .register-header h1 {
+            font-size:36px;
+            color:#111827;
+            font-weight:700;
+        }
+        .register-header p {
+            font-size:15px;
+            color:#6b7280;
+            margin-top:10px;
+        }
+        .register-header p a{
+            color:#2563eb;
+            text-decoration:none;
+        }
+
+        .form-group {
+            margin-bottom: 26px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size:15px;
+            color:#374151;
+            margin-bottom:8px;
+            font-weight:500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding:15px 16px;
+            border:1px solid #d1d5db;
+            border-radius:10px;
+            font-size:15px;
+            color:#111827;
+            transition: border 0.24s;
+            outline:none;
+        }
+        .form-group input::placeholder{
+            color:#9ca3af;
+        }
+        .form-group input:focus {
+            border-color:#3b82f6;
+            box-shadow:0 0 0 3px rgba(59,130,246,0.12);
+        }
+        .form-group input.error{
+            border-color:#ef4444;
+        }
+
+        .error-msg {
+            font-size:12px;
+            color:#ef4444;
+            margin-top:5px;
+            display:none;
+        }
+
+        .btn-register {
+            width:100%;
+            padding:16px;
+            border:none;
+            border-radius:999px;
+            font-size:16px;
+            font-weight:600;
+            cursor:pointer;
+            background:#b9d3ff;
+            color:#1d4ed8;
+            transition:all 0.25s;
+            margin-top:8px;
+        }
+        .btn-register:hover {
+            background:#a0c4fc;
+        }
+        .btn-register:disabled{
+            opacity:0.6;
+            cursor:not-allowed;
+        }
+
+        /* 验证码 */
+        .captcha-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .captcha-row input {
+            flex: 1;
+            min-width: 0;
+        }
+        .captcha-img {
+            height: 44px;
+            width: 100px;
+            cursor: pointer;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            flex-shrink: 0;
+        }
+        .captcha-refresh {
+            font-size: 12px;
+            color: #2563eb;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .link-row {
+            text-align:center;
+            margin-top:22px;
+            font-size:14px;
+            color:#6b7280;
+        }
+        .link-row a {
+            color:#2563eb;
+            text-decoration:none;
+        }
+        .link-row a:hover{
+            text-decoration:underline;
+        }
+
+        /* Toast弹窗 */
+        .toast {
+            position: fixed;
+            top:26px;
+            left:50%;
+            transform:translateX(-50%);
+            background:#1f2937;
+            color:#fff;
+            padding:13px 30px;
+            border-radius:8px;
+            font-size:14px;
+            z-index:9999;
+            opacity:0;
+            transition:opacity 0.3s;
+            pointer-events:none;
+        }
+        .toast.show {opacity:1;}
+        .toast.error {background:#ef4444;}
+
+        /* 移动端自适应 */
+        @media(max-width:920px){
+            body{
+                flex-direction:column;
+                padding:40px 5%;
+                gap:40px;
+                justify-content:center;
+            }
+            .left-desc{
+                text-align:center;
+            }
+            .left-desc h2{
+                font-size:36px;
+            }
+            .left-desc p{
+                font-size:18px;
+            }
+            .desc-logo{
+                width:42px;
+                height:42px;
+            }
+            .register-container{
+                width:100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="left-desc">
+        <h2>灵山胜境</h2>
+        <div class="desc-wrap">
+            <div class="desc-logo">
+                <img src="/static/机器人1.png" alt="灵山AI导游logo">
+            </div>
+            <p>AI智慧导游，让旅途更有温度</p>
+        </div>
+    </div>
+
+    <div class="register-container">
+        <div class="register-header">
+            <h1>欢迎注册</h1>
+            <p>已有账号？<a href="/">立即登录</a></p>
+        </div>
+
+        <div class="form-group">
+            <label>姓名</label>
+            <input type="text" id="realname" placeholder="请设置您的姓名" maxlength="50">
+            <div class="error-msg" id="name-error">请输入姓名（2-20个字符）</div>
+        </div>
+
+        <div class="form-group">
+            <label>手机号</label>
+            <input type="text" id="telephone" placeholder="可用于登录和找回密码" maxlength="11">
+            <div class="error-msg" id="phone-error">请输入正确的11位手机号</div>
+        </div>
+
+        <div class="form-group">
+            <label>密码</label>
+            <input type="password" id="password" placeholder="请设置登录密码（6-20位）" maxlength="20">
+            <div class="error-msg" id="pwd-error">密码长度 6-20 位</div>
+        </div>
+
+        <div class="form-group">
+            <label>确认密码</label>
+            <input type="password" id="password2" placeholder="请再次输入密码" maxlength="20">
+            <div class="error-msg" id="pwd2-error">两次密码输入不一致</div>
+        </div>
+
+        <div class="form-group">
+            <label>验证码</label>
+            <div class="captcha-row">
+                <input type="text" id="captcha" placeholder="请输入验证码" maxlength="6" autocomplete="off">
+                <img class="captcha-img" id="captcha-img" src="" alt="验证码" title="点击刷新" onclick="refreshCaptcha()">
+                <span class="captcha-refresh" onclick="refreshCaptcha()">换一张</span>
+            </div>
+            <div class="error-msg" id="captcha-error">请输入验证码</div>
+        </div>
+
+        <button class="btn-register" onclick="doRegister()">注 册</button>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const DJANGO_BASE_URL = 'http://localhost:8000';
+
+        // ==================== 验证码 ====================
+        let captchaKey = null;
+
+        async function fetchCaptcha() {
+            try {
+                const { data } = await axios.get(`${DJANGO_BASE_URL}/api/users/captcha/`);
+                captchaKey = data.captcha_key;
+                const img = document.getElementById('captcha-img');
+                if (img) img.src = data.captcha_image;
+            } catch (_) {}
+        }
+
+        function refreshCaptcha() {
+            document.getElementById('captcha').value = '';
+            document.getElementById('captcha-error').style.display = 'none';
+            fetchCaptcha();
+        }
+
+        // ==================== Toast ====================
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast show' + (isError ? ' error' : '');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function setCookie(name, value, days) {
+            const expires = new Date();
+            expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000);
+            document.cookie = `${name}=${value};expires=${expires.toUTCString()};path=/`;
+        }
+
+        async function doRegister() {
+            const realname = document.getElementById('realname').value.trim();
+            const telephone = document.getElementById('telephone').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const password2 = document.getElementById('password2').value.trim();
+            const captcha = document.getElementById('captcha').value.trim();
+
+            let valid = true;
+            if (realname.length < 2 || realname.length > 20) {
+                document.getElementById('name-error').style.display = 'block';
+                document.getElementById('realname').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('name-error').style.display = 'none';
+                document.getElementById('realname').classList.remove('error');
+            }
+            if (!/^1[3-9]\d{9}$/.test(telephone)) {
+                document.getElementById('phone-error').style.display = 'block';
+                document.getElementById('telephone').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('phone-error').style.display = 'none';
+                document.getElementById('telephone').classList.remove('error');
+            }
+            if (password.length < 6 || password.length > 20) {
+                document.getElementById('pwd-error').style.display = 'block';
+                document.getElementById('password').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('pwd-error').style.display = 'none';
+                document.getElementById('password').classList.remove('error');
+            }
+            if (password !== password2) {
+                document.getElementById('pwd2-error').style.display = 'block';
+                document.getElementById('password2').classList.add('error');
+                valid = false;
+            } else {
+                document.getElementById('pwd2-error').style.display = 'none';
+                document.getElementById('password2').classList.remove('error');
+            }
+            if (!captcha || !captchaKey) {
+                document.getElementById('captcha-error').style.display = 'block';
+                valid = false;
+            } else {
+                document.getElementById('captcha-error').style.display = 'none';
+            }
+            if (!valid) return;
+
+            const btn = document.querySelector('.btn-register');
+            btn.disabled = true;
+            btn.textContent = '注册中...';
+
+            try {
+                const res = await axios.post(`${DJANGO_BASE_URL}/api/users/register/`, {
+                    realname,
+                    telephone,
+                    password,
+                    password2,
+                    captcha_key: captchaKey,
+                    captcha_code: captcha
+                });
+                const { token, user } = res.data;
+                setCookie('jwt', token, 7);
+                setCookie('user_info', JSON.stringify(user), 7);
+                showToast('注册成功！即将跳转...');
+                setTimeout(() => {
+                    window.location.href = '/navigate';
+                }, 800);
+            } catch (err) {
+                const msg = err.response?.data?.detail || err.response?.data?.message || '注册失败，请稍后重试';
+                showToast(msg, true);
+                refreshCaptcha();
+                btn.disabled = false;
+                btn.textContent = '注 册';
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') doRegister();
+        });
+
+        // ==================== 初始化验证码 ====================
+        fetchCaptcha();
+    </script>
+</body>
+
+</html>
